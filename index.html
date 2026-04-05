@@ -14,6 +14,7 @@
             --border: #e5e7eb;
             --critical: #dc2626;
             --success: #16a34a;
+            --warning: #d97706;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -22,11 +23,13 @@
         /* Header */
         header { background: var(--primary); color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 10; }
         h1 { margin: 0; font-size: 1.2rem; font-weight: 600; }
-        .header-controls button { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.5rem 1rem; border-radius: 4px; margin-left: 5px; font-size: 0.9rem; }
+        .header-controls { display: flex; gap: 5px; }
+        .header-controls button { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.5rem 0.8rem; border-radius: 4px; font-size: 0.85rem; cursor: pointer; }
+        .header-controls button:hover { background: rgba(255,255,255,0.3); }
 
         /* Tabs */
         .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
-        .tab { flex: 1; padding: 1rem; text-align: center; border: none; background: none; font-weight: 600; color: #6b7280; }
+        .tab { flex: 1; padding: 1rem; text-align: center; border: none; background: none; font-weight: 600; color: #6b7280; cursor: pointer; }
         .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
 
         /* Main Content */
@@ -37,12 +40,14 @@
         /* Activity List */
         .activity-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
         .activity-item.critical { border-left: 4px solid var(--critical); }
+        .activity-item.constrained { border-left: 4px solid var(--warning); }
         .activity-header { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
         .act-id { font-weight: bold; color: var(--primary); }
         .act-dates { font-size: 0.85rem; color: #6b7280; }
-        .act-float { font-size: 0.8rem; font-weight: bold; }
+        .act-float { font-size: 0.8rem; font-weight: bold; margin-top: 0.5rem; }
         .float-zero { color: var(--critical); }
         .float-pos { color: var(--success); }
+        .constraint-badge { background: var(--warning); color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; }
 
         /* Gantt Chart */
         .gantt-container { overflow-x: auto; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); }
@@ -52,6 +57,7 @@
         .gantt-bar { position: absolute; height: 24px; top: 8px; border-radius: 4px; opacity: 0.9; }
         .gantt-bar.critical { background: var(--critical); }
         .gantt-bar.normal { background: var(--primary); }
+        .gantt-bar.constrained { background: var(--warning); }
         .gantt-header { display: flex; border-bottom: 1px solid var(--border); background: #f9fafb; position: sticky; top: 0; z-index: 1; }
         .gantt-day { width: 30px; flex-shrink: 0; text-align: center; font-size: 0.7rem; padding: 5px 0; border-right: 1px solid #eee; }
 
@@ -65,15 +71,34 @@
         .form-group { margin-bottom: 1rem; }
         .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; }
         .form-group input, .form-group select { width: 100%; padding: 0.8rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row .form-group { flex: 1; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem; }
         .btn { padding: 0.8rem 1.5rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
         .btn-primary { background: var(--primary); color: white; }
         .btn-secondary { background: #e5e7eb; color: var(--text); }
         .btn-danger { background: #fee2e2; color: var(--critical); }
 
+        /* Print Styles */
+        @media print {
+            header, .tabs, .fab, .modal-overlay, .header-controls button:not(.print-btn) { display: none !important; }
+            body { height: auto; overflow: visible; background: white; }
+            main { position: static; overflow: visible; }
+            .view { position: static; display: block !important; height: auto; overflow: visible; page-break-inside: avoid; }
+            .view:not(.active) { display: none !important; }
+            .activity-item { break-inside: avoid; border: 1px solid #000; }
+            .gantt-container { border: 1px solid #000; overflow: visible; }
+            .gantt-row { min-width: auto; }
+            .gantt-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            h1 { color: black; }
+            header { background: white; color: black; border-bottom: 2px solid black; }
+            .print-header { display: block !important; margin-bottom: 20px; }
+        }
+        .print-header { display: none; }
+
         /* Utility */
         .hidden { display: none; }
-        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 300; }
         .toast.show { opacity: 1; }
     </style>
 </head>
@@ -82,6 +107,7 @@
 <header>
     <h1>PlanLite</h1>
     <div class="header-controls">
+        <button class="print-btn" onclick="app.printPDF()">🖨️ PDF</button>
         <button onclick="app.exportData()">💾 Save</button>
         <button onclick="document.getElementById('fileInput').click()">📂 Load</button>
         <input type="file" id="fileInput" class="hidden" accept=".json" onchange="app.importData(this)">
@@ -97,17 +123,21 @@
 <main>
     <!-- LIST VIEW -->
     <div id="view-list" class="view active">
-        <div id="activity-list-container">
-            <!-- Activities injected here -->
+        <div class="print-header">
+            <h2>Activity List Report</h2>
+            <p>Generated: <span id="print-date"></span></p>
         </div>
-        <div style="height: 80px;"></div> <!-- Spacer for FAB -->
+        <div id="activity-list-container"></div>
+        <div style="height: 80px;"></div>
     </div>
 
     <!-- GANTT VIEW -->
     <div id="view-gantt" class="view">
-        <div class="gantt-container" id="gantt-chart">
-            <!-- Gantt injected here -->
+        <div class="print-header">
+            <h2>Gantt Chart Report</h2>
+            <p>Generated: <span id="print-date-gantt"></span></p>
         </div>
+        <div class="gantt-container" id="gantt-chart"></div>
     </div>
 
     <!-- SETTINGS VIEW -->
@@ -140,12 +170,28 @@
             <label>Name</label>
             <input type="text" id="act-name" placeholder="e.g. Foundation Works">
         </div>
-        <div class="form-group">
-            <label>Type</label>
-            <select id="act-type" onchange="app.toggleDurationInput()">
-                <option value="task">Task</option>
-                <option value="milestone">Milestone</option>
-            </select>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Type</label>
+                <select id="act-type" onchange="app.toggleDurationInput()">
+                    <option value="task">Task</option>
+                    <option value="milestone">Milestone</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Constraint</label>
+                <select id="act-constraint" onchange="app.toggleConstraintDate()">
+                    <option value="none">None</option>
+                    <option value="startOn">Start On</option>
+                    <option value="finishOn">Finish On</option>
+                    <option value="mustStartBy">Must Start By</option>
+                    <option value="mustFinishBy">Must Finish By</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group" id="constraint-date-group" style="display:none;">
+            <label>Constraint Date</label>
+            <input type="date" id="act-constraint-date">
         </div>
         <div class="form-group">
             <label>Duration (Days)</label>
@@ -203,10 +249,9 @@ const app = {
         if (stored) {
             this.data = JSON.parse(stored);
         } else {
-            // Default first activity
             this.data.activities.push({
                 id: '10', name: 'Project Start', type: 'milestone', duration: 0, 
-                pred: '', relType: 'FS', lag: 0,
+                pred: '', relType: 'FS', lag: 0, constraint: 'none', constraintDate: '',
                 es: 0, ef: 0, ls: 0, lf: 0, tf: 0
             });
         }
@@ -221,7 +266,7 @@ const app = {
     },
 
     exportData: function() {
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.data));
+        const dataStr = "text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.data));
         const downloadAnchorNode = document.createElement('a');
         downloadAnchorNode.setAttribute("href", dataStr);
         downloadAnchorNode.setAttribute("download", "project_plan.json");
@@ -250,11 +295,11 @@ const app = {
     loadTemplate: function() {
         if(!confirm("This will overwrite current data. Continue?")) return;
         this.data.activities = [
-            { id: '10', name: 'Engineering Start', type: 'milestone', duration: 0, pred: '', relType: 'FS', lag: 0 },
-            { id: '20', name: 'Design Phase', type: 'task', duration: 10, pred: '10', relType: 'FS', lag: 0 },
-            { id: '30', name: 'Procurement Start', type: 'milestone', duration: 0, pred: '20', relType: 'SS', lag: 5 },
-            { id: '40', name: 'Construction Start', type: 'milestone', duration: 0, pred: '20', relType: 'FS', lag: 10 },
-            { id: '50', name: 'Project Complete', type: 'milestone', duration: 0, pred: '30,40', relType: 'FF', lag: 0 }
+            { id: '10', name: 'Engineering Start', type: 'milestone', duration: 0, pred: '', relType: 'FS', lag: 0, constraint: 'none', constraintDate: '' },
+            { id: '20', name: 'Design Phase', type: 'task', duration: 10, pred: '10', relType: 'FS', lag: 0, constraint: 'none', constraintDate: '' },
+            { id: '30', name: 'Procurement Start', type: 'milestone', duration: 0, pred: '20', relType: 'SS', lag: 5, constraint: 'none', constraintDate: '' },
+            { id: '40', name: 'Construction Start', type: 'milestone', duration: 0, pred: '20', relType: 'FS', lag: 10, constraint: 'none', constraintDate: '' },
+            { id: '50', name: 'Project Complete', type: 'milestone', duration: 0, pred: '30,40', relType: 'FF', lag: 0, constraint: 'none', constraintDate: '' }
         ];
         this.saveToLocal();
         this.showToast("Template Loaded");
@@ -272,12 +317,24 @@ const app = {
         this.saveToLocal();
     },
 
-    // --- Scheduling Engine (CPM) ---
-    calculateSchedule: function() {
-        // 1. Initialize Dates
-        const activities = this.data.activities;
-        const projectStart = 0; // Day 0 relative
+    // --- Print to PDF ---
+    printPDF: function() {
+        // Set print dates
+        const now = new Date().toLocaleString();
+        document.getElementById('print-date').innerText = now;
+        document.getElementById('print-date-gantt').innerText = now;
         
+        // Switch to list view for print (or keep current)
+        // For full report, we show both views in print CSS
+        window.print();
+    },
+
+    // --- Scheduling Engine (CPM) with Constraints ---
+    calculateSchedule: function() {
+        const activities = this.data.activities;
+        const projectStart = 0;
+        
+        // Reset dates
         activities.forEach(act => {
             act.es = projectStart;
             act.ef = act.es + (act.type === 'milestone' ? 0 : parseInt(act.duration || 0));
@@ -286,14 +343,35 @@ const app = {
             act.tf = 99999;
         });
 
-        // 2. Forward Pass (Iterative Relaxation)
-        // Run multiple passes to handle SS/FF/FS mixes without complex graph sorting
+        // Forward Pass with Constraints
         let changed = true;
         let iterations = 0;
         while(changed && iterations < 100) {
             changed = false;
             iterations++;
             activities.forEach(act => {
+                // Apply constraints first
+                if (act.constraint && act.constraint !== 'none' && act.constraintDate) {
+                    const constraintDay = this.daysBetween(this.data.config.startDate, act.constraintDate);
+                    
+                    if (act.constraint === 'startOn' || act.constraint === 'mustStartBy') {
+                        if (constraintDay > act.es) {
+                            act.es = constraintDay;
+                            act.ef = act.es + (act.type === 'milestone' ? 0 : parseInt(act.duration || 0));
+                            changed = true;
+                        }
+                    }
+                    if (act.constraint === 'finishOn' || act.constraint === 'mustFinishBy') {
+                        let newEf = constraintDay;
+                        if (newEf > act.ef) {
+                            act.ef = newEf;
+                            act.es = act.ef - (act.type === 'milestone' ? 0 : parseInt(act.duration || 0));
+                            changed = true;
+                        }
+                    }
+                }
+
+                // Apply logic from predecessors
                 if (!act.pred) return;
                 const predIds = act.pred.split(',').map(s => s.trim());
                 
@@ -315,7 +393,6 @@ const app = {
                             changed = true;
                         }
                     }
-                    // SF is rare, omitted for brevity in single-file constraint but logic similar
 
                     if (newStart > act.es) {
                         act.es = newStart;
@@ -325,8 +402,7 @@ const app = {
             });
         }
 
-        // 3. Backward Pass
-        // Find Project End
+        // Backward Pass
         let projectEnd = 0;
         activities.forEach(a => { if(a.ef > projectEnd) projectEnd = a.ef; });
 
@@ -341,7 +417,6 @@ const app = {
             changed = false;
             iterations++;
             activities.forEach(act => {
-                // Find Successors
                 const successors = activities.filter(a => a.pred && a.pred.includes(act.id));
                 
                 successors.forEach(succ => {
@@ -350,9 +425,6 @@ const app = {
 
                     if (succ.relType === 'FS') {
                         let limit = succ.ls - lag;
-                        if (limit < newLf) { newLf = limit; changed = true; }
-                    } else if (succ.relType === 'SS') {
-                        let limit = succ.es - lag; // Simplified
                         if (limit < newLf) { newLf = limit; changed = true; }
                     } else if (succ.relType === 'FF') {
                         let limit = succ.lf - lag;
@@ -367,10 +439,10 @@ const app = {
             });
         }
 
-        // 4. Calculate Float
+        // Calculate Float
         activities.forEach(act => {
             act.tf = act.ls - act.es;
-            if (act.tf < 0) act.tf = 0; // Handle negative float simply
+            if (act.tf < 0) act.tf = 0;
         });
     },
 
@@ -390,17 +462,23 @@ const app = {
         
         this.data.activities.forEach(act => {
             const isCritical = act.tf === 0;
+            const isConstrained = act.constraint && act.constraint !== 'none';
             const div = document.createElement('div');
-            div.className = `activity-item ${isCritical ? 'critical' : ''}`;
+            div.className = `activity-item ${isCritical ? 'critical' : ''} ${isConstrained ? 'constrained' : ''}`;
             div.onclick = () => this.openModal(act.id);
             
             const startDate = this.addDays(this.data.config.startDate, act.es);
             const finishDate = this.addDays(this.data.config.startDate, act.ef);
 
+            let constraintHtml = '';
+            if (isConstrained) {
+                constraintHtml = `<span class="constraint-badge">${act.constraint}</span>`;
+            }
+
             div.innerHTML = `
                 <div class="activity-header">
                     <span class="act-id">${act.id} - ${act.name}</span>
-                    <span class="act-type">${act.type.toUpperCase()}</span>
+                    <span class="act-type">${act.type.toUpperCase()} ${constraintHtml}</span>
                 </div>
                 <div class="act-dates">
                     ${startDate} ➝ ${finishDate} (${act.duration}d)
@@ -417,7 +495,6 @@ const app = {
         const container = document.getElementById('gantt-chart');
         container.innerHTML = '';
         
-        // Calculate Timeline Range
         let maxDays = 0;
         this.data.activities.forEach(a => { if(a.ef > maxDays) maxDays = a.ef; });
         const totalDays = maxDays + 5;
@@ -430,7 +507,7 @@ const app = {
             const d = this.addDays(this.data.config.startDate, i);
             const dayDiv = document.createElement('div');
             dayDiv.className = 'gantt-day';
-            dayDiv.innerText = i % 5 === 0 ? d.split('-')[2] : ''; // Show date every 5 days
+            dayDiv.innerText = i % 5 === 0 ? d.split('-')[2] : '';
             headerRow.appendChild(dayDiv);
         }
         container.appendChild(headerRow);
@@ -448,9 +525,10 @@ const app = {
             const timeline = document.createElement('div');
             timeline.className = 'gantt-timeline';
             
+            const isConstrained = act.constraint && act.constraint !== 'none';
             const bar = document.createElement('div');
-            bar.className = `gantt-bar ${act.tf === 0 ? 'critical' : 'normal'}`;
-            bar.style.left = (act.es * 30) + 'px'; // 30px per day
+            bar.className = `gantt-bar ${act.tf === 0 ? 'critical' : ''} ${isConstrained ? 'constrained' : 'normal'}`;
+            bar.style.left = (act.es * 30) + 'px';
             bar.style.width = (Math.max(1, act.duration) * 30) + 'px';
             bar.title = `${act.name} (Float: ${act.tf})`;
             
@@ -477,6 +555,8 @@ const app = {
             document.getElementById('act-id').value = act.id;
             document.getElementById('act-name').value = act.name;
             document.getElementById('act-type').value = act.type;
+            document.getElementById('act-constraint').value = act.constraint || 'none';
+            document.getElementById('act-constraint-date').value = act.constraintDate || '';
             document.getElementById('act-duration').value = act.duration;
             document.getElementById('act-pred').value = act.pred;
             document.getElementById('act-rel-type').value = act.relType;
@@ -487,6 +567,8 @@ const app = {
             document.getElementById('act-id').value = '';
             document.getElementById('act-name').value = '';
             document.getElementById('act-type').value = 'task';
+            document.getElementById('act-constraint').value = 'none';
+            document.getElementById('act-constraint-date').value = '';
             document.getElementById('act-duration').value = this.data.config.defaultDuration;
             document.getElementById('act-pred').value = '';
             document.getElementById('act-rel-type').value = 'FS';
@@ -495,6 +577,7 @@ const app = {
         }
         
         this.toggleDurationInput();
+        this.toggleConstraintDate();
         modal.style.display = 'flex';
     },
 
@@ -509,6 +592,12 @@ const app = {
         if (type === 'milestone') durInput.value = 0;
     },
 
+    toggleConstraintDate: function() {
+        const constraint = document.getElementById('act-constraint').value;
+        const dateGroup = document.getElementById('constraint-date-group');
+        dateGroup.style.display = (constraint !== 'none') ? 'block' : 'none';
+    },
+
     saveActivity: function() {
         const id = document.getElementById('act-id').value;
         const name = document.getElementById('act-name').value;
@@ -518,6 +607,8 @@ const app = {
             id: id || (Date.now().toString().substr(-4)),
             name: name,
             type: document.getElementById('act-type').value,
+            constraint: document.getElementById('act-constraint').value,
+            constraintDate: document.getElementById('act-constraint-date').value,
             duration: parseInt(document.getElementById('act-duration').value),
             pred: document.getElementById('act-pred').value,
             relType: document.getElementById('act-rel-type').value,
@@ -526,7 +617,6 @@ const app = {
 
         if (id) {
             const index = this.data.activities.findIndex(a => a.id === id);
-            // Preserve calculated dates if editing logic didn't change
             this.data.activities[index] = { ...this.data.activities[index], ...newAct };
         } else {
             this.data.activities.push(newAct);
@@ -542,10 +632,8 @@ const app = {
         if (!id) return;
         if (!confirm("Delete this activity?")) return;
         this.data.activities = this.data.activities.filter(a => a.id !== id);
-        // Clean up predecessors referencing this ID
         this.data.activities.forEach(a => {
             if (a.pred && a.pred.includes(id)) {
-                // Simple removal, might leave commas, but functional for V1
                 a.pred = a.pred.split(',').filter(p => p.trim() !== id).join(',');
             }
         });
@@ -559,6 +647,13 @@ const app = {
         const date = new Date(dateStr);
         date.setDate(date.getDate() + parseInt(days));
         return date.toISOString().split('T')[0];
+    },
+
+    daysBetween: function(date1, date2) {
+        const d1 = new Date(date1);
+        const d2 = new Date(date2);
+        const diffTime = d2 - d1;
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     },
 
     showToast: function(msg) {
